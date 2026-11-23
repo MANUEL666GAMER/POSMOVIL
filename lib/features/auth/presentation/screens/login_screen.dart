@@ -9,6 +9,8 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../settings/data/settings_repository.dart';
 import '../../data/auth_repository.dart';
 import '../providers/auth_provider.dart';
+import '../../../../core/models/app_role.dart';
+
 
 final usersListProvider = FutureProvider<List<User>>((ref) {
   final repo = ref.read(authRepositoryProvider);

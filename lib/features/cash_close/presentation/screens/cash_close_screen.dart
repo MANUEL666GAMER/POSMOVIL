@@ -16,6 +16,7 @@ import '../../../settings/data/settings_repository.dart';
 import '../../data/cash_close_repository.dart';
 import '../providers/cash_close_provider.dart';
 import '../widgets/change_float_sheet.dart';
+import '../../../../core/models/app_role.dart';
 
 class CashCloseScreen extends ConsumerStatefulWidget {
   const CashCloseScreen({super.key});

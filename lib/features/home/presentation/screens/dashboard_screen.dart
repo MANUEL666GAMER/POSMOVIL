@@ -12,6 +12,7 @@ import '../../../inventory/presentation/screens/inventory_screen.dart';
 import '../../../products/presentation/providers/products_provider.dart';
 import '../../../sales/presentation/providers/sales_provider.dart';
 import '../../../settings/data/settings_repository.dart';
+import '../../../../core/models/app_role.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});

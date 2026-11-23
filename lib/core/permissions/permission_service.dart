@@ -1,14 +1,5 @@
-enum AppRole {
-  admin,
-  cashier;
-
-  static AppRole fromString(String value) {
-    return AppRole.values.firstWhere(
-      (e) => e.name == value,
-      orElse: () => AppRole.cashier,
-    );
-  }
-}
+import '../models/app_role.dart';
+export '../models/app_role.dart';
 
 enum AppPermission {
   sell,
@@ -28,11 +19,9 @@ enum AppPermission {
 class PermissionService {
   static bool can(AppRole role, AppPermission permission) {
     if (role == AppRole.admin) {
-      // El administrador puede hacer todo
       return true;
     }
 
-    // Permisos específicos para el cajero
     switch (permission) {
       case AppPermission.sell:
       case AppPermission.viewProducts:
@@ -42,7 +31,7 @@ class PermissionService {
         return true;
       case AppPermission.manageProducts:
       case AppPermission.viewCosts:
-      case AppPermission.manageInventory: // El cajero solo puede consultar, no hacer entradas/ajustes
+      case AppPermission.manageInventory:
       case AppPermission.viewAllCashCloses:
       case AppPermission.viewReports:
       case AppPermission.exportReports:

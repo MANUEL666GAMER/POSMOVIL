@@ -2,7 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../../features/settings/data/settings_repository.dart';
-import '../permissions/permission_service.dart';
+import '../models/app_role.dart';
 import 'app_database.dart';
 
 class DemoSeed {
