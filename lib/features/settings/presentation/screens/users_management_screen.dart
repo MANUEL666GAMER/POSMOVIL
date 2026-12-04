@@ -8,6 +8,7 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
+import '../widgets/user_permissions_sheet.dart';
 
 class UsersManagementScreen extends ConsumerWidget {
   const UsersManagementScreen({super.key});
@@ -21,6 +22,31 @@ class UsersManagementScreen extends ConsumerWidget {
     Color(0xFF6D4C41),
   ];
 
+  void _openPermissionsSheet(BuildContext context, WidgetRef ref, User user) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => UserPermissionsSheet(
+        user: user,
+        onSaved: () {
+          ref.invalidate(usersListProvider);
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Permisos de ${user.name} guardados'),
+                backgroundColor: context.pos.brand,
+              ),
+            );
+          }
+        },
+      ),
+    );
+  }
+
   void _openUserSheet(
     BuildContext context,
     WidgetRef ref, {
@@ -33,6 +59,9 @@ class UsersManagementScreen extends ConsumerWidget {
       existing: existing,
       adminCount: adminCount,
       currentUserId: currentUserId,
+      onEditPermissions: existing == null
+          ? null
+          : () => _openPermissionsSheet(context, ref, existing),
     );
 
     if (isTablet) {
@@ -83,6 +112,7 @@ class UsersManagementScreen extends ConsumerWidget {
                     final u = users[i];
                     final isAdmin = AppRole.fromString(u.role) == AppRole.admin;
                     final isMe = u.id == currentUser?.id;
+                    final hasCustomPerms = u.customPermissions != null;
                     final avatarColor = _avatarPalette[i % _avatarPalette.length];
 
                     return Column(
@@ -119,7 +149,14 @@ class UsersManagementScreen extends ConsumerWidget {
                                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: c.ink),
                                       ),
                                       const SizedBox(height: 2),
-                                      Text('PIN ••••', style: TextStyle(fontSize: 14, color: c.muted)),
+                                      Text(
+                                        hasCustomPerms ? 'PIN •••• · Permisos personalizados' : 'PIN ••••',
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: hasCustomPerms ? c.brandDark : c.muted,
+                                          fontWeight: hasCustomPerms ? FontWeight.w700 : FontWeight.normal,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -171,7 +208,7 @@ class UsersManagementScreen extends ConsumerWidget {
             ],
           );
 
-          final permissionsTable = const _PermissionsTableCard();
+          const permissionsTable = _PermissionsTableCard();
 
           return LayoutBuilder(
             builder: (context, constraints) {
@@ -213,11 +250,13 @@ class _UserFormSheet extends ConsumerStatefulWidget {
   final User? existing;
   final int adminCount;
   final String currentUserId;
+  final VoidCallback? onEditPermissions;
 
   const _UserFormSheet({
     this.existing,
     required this.adminCount,
     required this.currentUserId,
+    this.onEditPermissions,
   });
 
   @override
@@ -228,7 +267,6 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
   late final TextEditingController _nameCtrl;
   final _pinCtrl = TextEditingController();
   late AppRole _role;
-  String? _pinError;
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
@@ -244,10 +282,7 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
     _nameCtrl = TextEditingController(text: widget.existing?.name ?? '');
     _role = _isEditing ? AppRole.fromString(widget.existing!.role) : AppRole.cashier;
     _nameCtrl.addListener(() => setState(() {}));
-    _pinCtrl.addListener(() {
-      if (_pinError != null) setState(() => _pinError = null);
-      setState(() {});
-    });
+    _pinCtrl.addListener(() => setState(() {}));
   }
 
   @override
@@ -267,14 +302,6 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
   Future<void> _save() async {
     final pin = _pinCtrl.text.trim();
     final repo = ref.read(authRepositoryProvider);
-
-    if (pin.isNotEmpty) {
-      final duplicated = await repo.isPinInUse(pin, exceptUserId: widget.existing?.id);
-      if (duplicated) {
-        setState(() => _pinError = 'Ese PIN ya lo usa otra persona');
-        return;
-      }
-    }
 
     setState(() => _isSaving = true);
     try {
@@ -404,7 +431,6 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
               decoration: InputDecoration(
                 hintText: _isEditing ? '••••' : '0000',
                 counterText: '',
-                errorText: _pinError,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
@@ -424,6 +450,19 @@ class _UserFormSheetState extends ConsumerState<_UserFormSheet> {
             ),
             if (_isEditing) ...[
               const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(double.infinity, 52),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  widget.onEditPermissions?.call();
+                },
+                icon: const Icon(Icons.lock_person_rounded),
+                label: const Text('Personalizar permisos', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 8),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(double.infinity, 52),
@@ -514,7 +553,7 @@ class _PermissionsTableCard extends StatelessWidget {
       ('Corte de caja propio', 'Sí', 'Sí'),
       ('Ver cortes de otros usuarios', 'Sí', 'No'),
       ('Reportes y auditoría', 'Sí', 'No'),
-      ('Usuarios, respaldo y configuración', 'Sí', 'No'),
+      ('Usuarios y configuración', 'Sí', 'No'),
       ('Cambiar modo claro/oscuro', 'Sí', 'Sí'),
     ];
 

@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/pos_colors.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../data/settings_repository.dart';
-import 'backup_settings_screen.dart';
 import 'business_settings_screen.dart';
 import 'users_management_screen.dart';
 
@@ -21,17 +20,13 @@ class SettingsScreen extends ConsumerWidget {
         toolbarHeight: 68,
         title: const Text('Configuración'),
       ),
-      body: FutureBuilder<Map<String, String>>(
+      body: FutureBuilder<String>(
         future: Future(() async {
           final repo = ref.read(settingsRepositoryProvider);
-          return {
-            'business': await repo.getSetting('business_name') ?? 'Frutería Doña Lupe',
-            'backup': await repo.getSetting('last_backup_at') ?? 'Sin respaldo',
-          };
+          return await repo.getSetting('business_name') ?? 'Frutería Doña Lupe';
         }),
         builder: (context, snap) {
-          final businessName = snap.data?['business'] ?? 'Frutería Doña Lupe';
-          final lastBackup = snap.data?['backup'] ?? 'Sin respaldo';
+          final businessName = snap.data ?? 'Frutería Doña Lupe';
 
           return Center(
             child: ConstrainedBox(
@@ -55,16 +50,6 @@ class SettingsScreen extends ConsumerWidget {
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(builder: (_) => const UsersManagementScreen()),
-                          ),
-                        ),
-                        Divider(height: 1, color: c.line),
-                        _SettingsMenuTile(
-                          icon: Icons.cloud_upload_rounded,
-                          title: 'Respaldo en Google Drive',
-                          subtitle: 'Último respaldo: $lastBackup',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (_) => const BackupSettingsScreen()),
                           ),
                         ),
                         Divider(height: 1, color: c.line),

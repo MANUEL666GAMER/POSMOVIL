@@ -1,28 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/permissions/permission_service.dart';
+import '../../features/auth/presentation/providers/auth_provider.dart';
 
-class PermissionGate extends StatelessWidget {
-  final AppRole currentRole;
+class PermissionGate extends ConsumerWidget {
+  final AppRole? currentRole; // Opcional para no romper pantallas existentes
   final AppPermission requiredPermission;
   final Widget child;
-  final Widget? fallback;
+  final Widget fallback;
 
   const PermissionGate({
     super.key,
-    required this.currentRole,
+    this.currentRole,
     required this.requiredPermission,
     required this.child,
-    this.fallback,
+    this.fallback = const SizedBox.shrink(),
   });
 
   @override
-  Widget build(BuildContext context) {
-    final hasAccess = PermissionService.can(currentRole, requiredPermission);
-    
-    if (hasAccess) {
-      return child;
-    }
-    
-    return fallback ?? const SizedBox.shrink();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authStateProvider);
+    final allowed = user != null
+        ? PermissionService.canUser(user, requiredPermission)
+        : (currentRole != null && PermissionService.can(currentRole!, requiredPermission));
+
+    return allowed ? child : fallback;
   }
 }

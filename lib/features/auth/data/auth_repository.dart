@@ -5,7 +5,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/utils/crypto_utils.dart';
 import '../../../core/models/app_role.dart';
-// import '../../../core/permissions/permission_service.dart'; // Make sure AppRole is imported
+import '../../../core/permissions/permission_service.dart'; // Make sure AppRole is imported
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   return AuthRepository(ref.read(databaseProvider));
@@ -100,4 +100,13 @@ class AuthRepository {
       ),
     );
   }
+
+  Future<void> updateUserPermissions(String userId, Set<AppPermission>? permissions) async {
+    final serialized = permissions == null ? null : PermissionService.serialize(permissions);
+    await (_db.update(_db.users)..where((u) => u.id.equals(userId))).write(
+      UsersCompanion(customPermissions: Value(serialized)),
+    );
+  }
+
+
 }

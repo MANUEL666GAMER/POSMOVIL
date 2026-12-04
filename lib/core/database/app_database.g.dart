@@ -35,6 +35,12 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
   late final GeneratedColumn<String> role = GeneratedColumn<String>(
       'role', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _customPermissionsMeta =
+      const VerificationMeta('customPermissions');
+  @override
+  late final GeneratedColumn<String> customPermissions =
+      GeneratedColumn<String>('custom_permissions', aliasedName, true,
+          type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _isActiveMeta =
       const VerificationMeta('isActive');
   @override
@@ -70,6 +76,7 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
         pinHash,
         pinSalt,
         role,
+        customPermissions,
         isActive,
         createdAt,
         updatedAt,
@@ -114,6 +121,12 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
     } else if (isInserting) {
       context.missing(_roleMeta);
     }
+    if (data.containsKey('custom_permissions')) {
+      context.handle(
+          _customPermissionsMeta,
+          customPermissions.isAcceptableOrUnknown(
+              data['custom_permissions']!, _customPermissionsMeta));
+    }
     if (data.containsKey('is_active')) {
       context.handle(_isActiveMeta,
           isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta));
@@ -153,6 +166,8 @@ class $UsersTable extends Users with TableInfo<$UsersTable, User> {
           .read(DriftSqlType.string, data['${effectivePrefix}pin_salt'])!,
       role: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+      customPermissions: attachedDatabase.typeMapping.read(
+          DriftSqlType.string, data['${effectivePrefix}custom_permissions']),
       isActive: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_active'])!,
       createdAt: attachedDatabase.typeMapping
@@ -176,6 +191,7 @@ class User extends DataClass implements Insertable<User> {
   final String pinHash;
   final String pinSalt;
   final String role;
+  final String? customPermissions;
   final bool isActive;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -186,6 +202,7 @@ class User extends DataClass implements Insertable<User> {
       required this.pinHash,
       required this.pinSalt,
       required this.role,
+      this.customPermissions,
       required this.isActive,
       required this.createdAt,
       required this.updatedAt,
@@ -198,6 +215,9 @@ class User extends DataClass implements Insertable<User> {
     map['pin_hash'] = Variable<String>(pinHash);
     map['pin_salt'] = Variable<String>(pinSalt);
     map['role'] = Variable<String>(role);
+    if (!nullToAbsent || customPermissions != null) {
+      map['custom_permissions'] = Variable<String>(customPermissions);
+    }
     map['is_active'] = Variable<bool>(isActive);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -214,6 +234,9 @@ class User extends DataClass implements Insertable<User> {
       pinHash: Value(pinHash),
       pinSalt: Value(pinSalt),
       role: Value(role),
+      customPermissions: customPermissions == null && nullToAbsent
+          ? const Value.absent()
+          : Value(customPermissions),
       isActive: Value(isActive),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -232,6 +255,8 @@ class User extends DataClass implements Insertable<User> {
       pinHash: serializer.fromJson<String>(json['pinHash']),
       pinSalt: serializer.fromJson<String>(json['pinSalt']),
       role: serializer.fromJson<String>(json['role']),
+      customPermissions:
+          serializer.fromJson<String?>(json['customPermissions']),
       isActive: serializer.fromJson<bool>(json['isActive']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -247,6 +272,7 @@ class User extends DataClass implements Insertable<User> {
       'pinHash': serializer.toJson<String>(pinHash),
       'pinSalt': serializer.toJson<String>(pinSalt),
       'role': serializer.toJson<String>(role),
+      'customPermissions': serializer.toJson<String?>(customPermissions),
       'isActive': serializer.toJson<bool>(isActive),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -260,6 +286,7 @@ class User extends DataClass implements Insertable<User> {
           String? pinHash,
           String? pinSalt,
           String? role,
+          Value<String?> customPermissions = const Value.absent(),
           bool? isActive,
           DateTime? createdAt,
           DateTime? updatedAt,
@@ -270,6 +297,9 @@ class User extends DataClass implements Insertable<User> {
         pinHash: pinHash ?? this.pinHash,
         pinSalt: pinSalt ?? this.pinSalt,
         role: role ?? this.role,
+        customPermissions: customPermissions.present
+            ? customPermissions.value
+            : this.customPermissions,
         isActive: isActive ?? this.isActive,
         createdAt: createdAt ?? this.createdAt,
         updatedAt: updatedAt ?? this.updatedAt,
@@ -282,6 +312,9 @@ class User extends DataClass implements Insertable<User> {
       pinHash: data.pinHash.present ? data.pinHash.value : this.pinHash,
       pinSalt: data.pinSalt.present ? data.pinSalt.value : this.pinSalt,
       role: data.role.present ? data.role.value : this.role,
+      customPermissions: data.customPermissions.present
+          ? data.customPermissions.value
+          : this.customPermissions,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -297,6 +330,7 @@ class User extends DataClass implements Insertable<User> {
           ..write('pinHash: $pinHash, ')
           ..write('pinSalt: $pinSalt, ')
           ..write('role: $role, ')
+          ..write('customPermissions: $customPermissions, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -306,8 +340,8 @@ class User extends DataClass implements Insertable<User> {
   }
 
   @override
-  int get hashCode => Object.hash(id, name, pinHash, pinSalt, role, isActive,
-      createdAt, updatedAt, deletedAt);
+  int get hashCode => Object.hash(id, name, pinHash, pinSalt, role,
+      customPermissions, isActive, createdAt, updatedAt, deletedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -317,6 +351,7 @@ class User extends DataClass implements Insertable<User> {
           other.pinHash == this.pinHash &&
           other.pinSalt == this.pinSalt &&
           other.role == this.role &&
+          other.customPermissions == this.customPermissions &&
           other.isActive == this.isActive &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
@@ -329,6 +364,7 @@ class UsersCompanion extends UpdateCompanion<User> {
   final Value<String> pinHash;
   final Value<String> pinSalt;
   final Value<String> role;
+  final Value<String?> customPermissions;
   final Value<bool> isActive;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -340,6 +376,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     this.pinHash = const Value.absent(),
     this.pinSalt = const Value.absent(),
     this.role = const Value.absent(),
+    this.customPermissions = const Value.absent(),
     this.isActive = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -352,6 +389,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     required String pinHash,
     required String pinSalt,
     required String role,
+    this.customPermissions = const Value.absent(),
     this.isActive = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -370,6 +408,7 @@ class UsersCompanion extends UpdateCompanion<User> {
     Expression<String>? pinHash,
     Expression<String>? pinSalt,
     Expression<String>? role,
+    Expression<String>? customPermissions,
     Expression<bool>? isActive,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -382,6 +421,7 @@ class UsersCompanion extends UpdateCompanion<User> {
       if (pinHash != null) 'pin_hash': pinHash,
       if (pinSalt != null) 'pin_salt': pinSalt,
       if (role != null) 'role': role,
+      if (customPermissions != null) 'custom_permissions': customPermissions,
       if (isActive != null) 'is_active': isActive,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -396,6 +436,7 @@ class UsersCompanion extends UpdateCompanion<User> {
       Value<String>? pinHash,
       Value<String>? pinSalt,
       Value<String>? role,
+      Value<String?>? customPermissions,
       Value<bool>? isActive,
       Value<DateTime>? createdAt,
       Value<DateTime>? updatedAt,
@@ -407,6 +448,7 @@ class UsersCompanion extends UpdateCompanion<User> {
       pinHash: pinHash ?? this.pinHash,
       pinSalt: pinSalt ?? this.pinSalt,
       role: role ?? this.role,
+      customPermissions: customPermissions ?? this.customPermissions,
       isActive: isActive ?? this.isActive,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -432,6 +474,9 @@ class UsersCompanion extends UpdateCompanion<User> {
     }
     if (role.present) {
       map['role'] = Variable<String>(role.value);
+    }
+    if (customPermissions.present) {
+      map['custom_permissions'] = Variable<String>(customPermissions.value);
     }
     if (isActive.present) {
       map['is_active'] = Variable<bool>(isActive.value);
@@ -459,6 +504,7 @@ class UsersCompanion extends UpdateCompanion<User> {
           ..write('pinHash: $pinHash, ')
           ..write('pinSalt: $pinSalt, ')
           ..write('role: $role, ')
+          ..write('customPermissions: $customPermissions, ')
           ..write('isActive: $isActive, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -4608,6 +4654,7 @@ typedef $$UsersTableCreateCompanionBuilder = UsersCompanion Function({
   required String pinHash,
   required String pinSalt,
   required String role,
+  Value<String?> customPermissions,
   Value<bool> isActive,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -4620,6 +4667,7 @@ typedef $$UsersTableUpdateCompanionBuilder = UsersCompanion Function({
   Value<String> pinHash,
   Value<String> pinSalt,
   Value<String> role,
+  Value<String?> customPermissions,
   Value<bool> isActive,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -4712,6 +4760,10 @@ class $$UsersTableFilterComposer extends Composer<_$AppDatabase, $UsersTable> {
 
   ColumnFilters<String> get role => $composableBuilder(
       column: $table.role, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get customPermissions => $composableBuilder(
+      column: $table.customPermissions,
+      builder: (column) => ColumnFilters(column));
 
   ColumnFilters<bool> get isActive => $composableBuilder(
       column: $table.isActive, builder: (column) => ColumnFilters(column));
@@ -4834,6 +4886,10 @@ class $$UsersTableOrderingComposer
   ColumnOrderings<String> get role => $composableBuilder(
       column: $table.role, builder: (column) => ColumnOrderings(column));
 
+  ColumnOrderings<String> get customPermissions => $composableBuilder(
+      column: $table.customPermissions,
+      builder: (column) => ColumnOrderings(column));
+
   ColumnOrderings<bool> get isActive => $composableBuilder(
       column: $table.isActive, builder: (column) => ColumnOrderings(column));
 
@@ -4870,6 +4926,9 @@ class $$UsersTableAnnotationComposer
 
   GeneratedColumn<String> get role =>
       $composableBuilder(column: $table.role, builder: (column) => column);
+
+  GeneratedColumn<String> get customPermissions => $composableBuilder(
+      column: $table.customPermissions, builder: (column) => column);
 
   GeneratedColumn<bool> get isActive =>
       $composableBuilder(column: $table.isActive, builder: (column) => column);
@@ -5000,6 +5059,7 @@ class $$UsersTableTableManager extends RootTableManager<
             Value<String> pinHash = const Value.absent(),
             Value<String> pinSalt = const Value.absent(),
             Value<String> role = const Value.absent(),
+            Value<String?> customPermissions = const Value.absent(),
             Value<bool> isActive = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<DateTime> updatedAt = const Value.absent(),
@@ -5012,6 +5072,7 @@ class $$UsersTableTableManager extends RootTableManager<
             pinHash: pinHash,
             pinSalt: pinSalt,
             role: role,
+            customPermissions: customPermissions,
             isActive: isActive,
             createdAt: createdAt,
             updatedAt: updatedAt,
@@ -5024,6 +5085,7 @@ class $$UsersTableTableManager extends RootTableManager<
             required String pinHash,
             required String pinSalt,
             required String role,
+            Value<String?> customPermissions = const Value.absent(),
             Value<bool> isActive = const Value.absent(),
             required DateTime createdAt,
             required DateTime updatedAt,
@@ -5036,6 +5098,7 @@ class $$UsersTableTableManager extends RootTableManager<
             pinHash: pinHash,
             pinSalt: pinSalt,
             role: role,
+            customPermissions: customPermissions,
             isActive: isActive,
             createdAt: createdAt,
             updatedAt: updatedAt,

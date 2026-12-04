@@ -55,7 +55,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final inventoryAsync = ref.watch(inventoryListProvider);
     final user = ref.watch(authStateProvider);
     final role = user != null ? AppRole.fromString(user.role) : AppRole.cashier;
-    final isAdmin = PermissionService.can(role, AppPermission.manageInventory);
+    final isAdmin = PermissionService.canUser(user, AppPermission.manageInventory);
     final currentItems = inventoryAsync.valueOrNull ?? [];
 
     return Scaffold(

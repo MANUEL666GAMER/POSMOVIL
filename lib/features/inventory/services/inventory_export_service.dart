@@ -16,10 +16,13 @@ class InventoryExportService {
     required List<Product> products,
     required Map<String, int> stockByProductId,
     required AppRole userRole,
+    User? user,
   }) async {
     if (products.isEmpty) return;
 
-    final canViewCosts = PermissionService.can(userRole, AppPermission.viewCosts);
+    final canViewCosts = user != null
+        ? PermissionService.canUser(user, AppPermission.viewCosts)
+        : PermissionService.can(userRole, AppPermission.viewCosts);
     final buffer = StringBuffer();
 
     // BOM UTF-8 para que Excel abra acentos y "ñ" correctamente
