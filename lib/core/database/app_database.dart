@@ -14,11 +14,13 @@ class Users extends Table {
   TextColumn get pinHash => text()();
   TextColumn get pinSalt => text()();
   TextColumn get role => text()(); // 'admin' o 'cashier'
+  TextColumn get customPermissions => text().nullable()();
   BoolColumn get isActive => boolean().withDefault(const Constant(true))();
   
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
   DateTimeColumn get deletedAt => dateTime().nullable()();
+  
 
   @override
   Set<Column> get primaryKey => {id};
@@ -182,7 +184,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration {
@@ -200,6 +202,9 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(cashCloses, cashCloses.denominationsJson);
           await m.createTable(cashFloatChanges);
         }
+        if (from < 3) {
+        await m.addColumn(users, users.customPermissions);
+      }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');

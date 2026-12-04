@@ -5,14 +5,12 @@ import '../../../../core/database/app_database.dart';
 import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/theme/pos_colors.dart';
 import '../../../../core/utils/money.dart';
-import '../../../../shared/widgets/permission_gate.dart';
 import '../../../../shared/widgets/search_field.dart';
 import '../../../../shared/widgets/state_views.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/products_provider.dart';
 import 'product_form_screen.dart';
 import '../../../inventory/presentation/screens/inventory_screen.dart';
-
 
 class ProductsScreen extends ConsumerWidget {
   const ProductsScreen({super.key});
@@ -31,42 +29,39 @@ class ProductsScreen extends ConsumerWidget {
     final c = context.pos;
     final productsAsync = ref.watch(productsListProvider);
     final user = ref.watch(authStateProvider);
-    final role = user != null ? AppRole.fromString(user.role) : AppRole.cashier;
-    final isAdmin = PermissionService.can(role, AppPermission.manageProducts);
+    final canManage = PermissionService.canUser(user, AppPermission.manageProducts);
+    final canViewCosts = PermissionService.canUser(user, AppPermission.viewCosts);
     final inventoryItems = ref.watch(inventoryListProvider).valueOrNull ?? [];
     final stockMap = {for (final i in inventoryItems) i.product.id: i.currentStock};
-
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 68,
         title: const Text('Productos'),
       ),
-      floatingActionButton: PermissionGate(
-        currentRole: role,
-        requiredPermission: AppPermission.manageProducts,
-        child: SizedBox(
-          height: 64,
-          child: FloatingActionButton.extended(
-            backgroundColor: c.brand,
-            foregroundColor: c.onBrand,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-            onPressed: () => _openForm(context),
-            icon: const Icon(Icons.add_rounded, size: 28),
-            label: const Text(
-              'Agregar producto',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-          ),
-        ),
-      ),
+      floatingActionButton: canManage
+          ? SizedBox(
+              height: 64,
+              child: FloatingActionButton.extended(
+                backgroundColor: c.brand,
+                foregroundColor: c.onBrand,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                onPressed: () => _openForm(context),
+                icon: const Icon(Icons.add_rounded, size: 28),
+                label: const Text(
+                  'Agregar producto',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+              ),
+            )
+          : null,
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 896),
           child: Column(
             children: [
-              // Aviso de solo lectura para cajeros
-              if (!isAdmin)
+              // Aviso de solo lectura para usuarios sin permiso de edición
+              if (!canManage)
                 Container(
                   width: double.infinity,
                   margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -127,7 +122,7 @@ class ProductsScreen extends ConsumerWidget {
                         final isWeight = p.saleType == 'weight';
 
                         return InkWell(
-                          onTap: isAdmin ? () => _openForm(context, product: p) : null,
+                          onTap: canManage ? () => _openForm(context, product: p) : null,
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             padding: const EdgeInsets.all(16),
@@ -212,14 +207,14 @@ class ProductsScreen extends ConsumerWidget {
                                         fontFeatures: const [FontFeature.tabularFigures()],
                                       ),
                                     ),
-                                    if (isAdmin && p.costCents != null)
+                                    if (canViewCosts && p.costCents != null)
                                       Text(
                                         'Costo: ${MoneyUtils.formatCents(p.costCents!)}',
                                         style: TextStyle(fontSize: 13, color: c.muted),
                                       ),
                                   ],
                                 ),
-                                if (isAdmin) ...[
+                                if (canManage) ...[
                                   const SizedBox(width: 8),
                                   Icon(Icons.chevron_right_rounded, color: c.faint),
                                 ],

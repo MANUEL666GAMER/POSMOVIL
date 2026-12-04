@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import '../../../../core/permissions/permission_service.dart';
 import '../../../../core/theme/pos_colors.dart';
 import '../../../../core/theme/theme_provider.dart';
-import '../../../../shared/widgets/permission_gate.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../cash_close/presentation/providers/cash_close_provider.dart';
 import '../../../inventory/presentation/screens/inventory_screen.dart';
@@ -166,7 +165,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final c = context.pos;
     final user = ref.watch(authStateProvider);
-    final role = user != null ? AppRole.fromString(user.role) : AppRole.cashier;
+    final canViewReports = PermissionService.canUser(user, AppPermission.viewReports);
+    final canManageSettings = PermissionService.canUser(user, AppPermission.manageSettings);
     final shiftAsync = ref.watch(activeShiftProvider);
     final salesState = ref.watch(salesProvider);
     final productsAsync = ref.watch(productsListProvider);
@@ -338,7 +338,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final isTablet = constraints.maxWidth >= 900;
-                  final isAdmin = PermissionService.can(role, AppPermission.viewReports);
 
                   final cards = <Widget>[
                     _MenuTile(
@@ -366,7 +365,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       icon: Icons.receipt_long_rounded,
                       onTap: () => context.push('/cash-close'),
                     ),
-                    if (isAdmin)
+                    if (canViewReports)
                       _MenuTile(
                         title: 'Reportes',
                         subtitle: 'Ventas y ganancias',
@@ -412,9 +411,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
               // Indicador de respaldo
               InkWell(
-                onTap: PermissionService.can(role, AppPermission.manageSettings)
-                    ? () => context.push('/settings')
-                    : null,
+                onTap: canManageSettings ? () => context.push('/settings') : null,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
@@ -434,13 +431,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
               const Divider(height: 32),
 
-              // Barra inferior: Configuración (solo admin) y Cerrar sesión
+              // Barra inferior: Configuración y Cerrar sesión
               Row(
                 children: [
-                  PermissionGate(
-                    currentRole: role,
-                    requiredPermission: AppPermission.manageSettings,
-                    child: Expanded(
+                  if (canManageSettings) ...[
+                    Expanded(
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size(0, 56),
@@ -452,8 +447,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         label: const Text('Configuración', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                       ),
                     ),
-                  ),
-                  if (PermissionService.can(role, AppPermission.manageSettings)) const SizedBox(width: 12),
+                    const SizedBox(width: 12),
+                  ],
                   Expanded(
                     child: OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(

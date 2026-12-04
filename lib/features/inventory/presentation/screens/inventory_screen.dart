@@ -6,6 +6,7 @@ import '../../../../shared/widgets/state_views.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../data/stock_repository.dart';
 import '../../domain/product_with_stock.dart';
+import '../../services/inventory_export_service.dart';
 import '../widgets/stock_movement_dialog.dart';
 
 final inventoryListProvider = FutureProvider.autoDispose<List<ProductWithStock>>((ref) {
@@ -54,13 +55,45 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
     final inventoryAsync = ref.watch(inventoryListProvider);
     final user = ref.watch(authStateProvider);
     final role = user != null ? AppRole.fromString(user.role) : AppRole.cashier;
-    final isAdmin = PermissionService.can(role, AppPermission.manageInventory);
-    
+    final isAdmin = PermissionService.canUser(user, AppPermission.manageInventory);
+    final currentItems = inventoryAsync.valueOrNull ?? [];
 
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 68,
         title: const Text('Inventario'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: currentItems.isEmpty
+                  ? null
+                  : () async {
+                      final products = currentItems.map((e) => e.product).toList();
+                      final stockMap = {
+                        for (final e in currentItems) e.product.id: e.currentStock,
+                      };
+
+                      await InventoryExportService.exportAndShare(
+                        products: products,
+                        stockByProductId: stockMap,
+                        userRole: role,
+                      );
+                    },
+              icon: const Icon(Icons.download_rounded, size: 22),
+              label: const Text(
+                'Descargar',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -126,7 +159,7 @@ class _InventoryScreenState extends ConsumerState<InventoryScreen> {
                     ),
                   ),
 
-                Padding(
+                  Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                     child: Material(
                       color: c.card,

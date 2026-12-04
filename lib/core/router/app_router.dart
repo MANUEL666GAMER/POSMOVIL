@@ -10,6 +10,7 @@ import '../../features/cash_close/presentation/screens/cash_close_screen.dart';
 import '../../features/reports/presentation/screens/reports_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/home/presentation/screens/dashboard_screen.dart';
+import '../../features/audit/presentation/screens/audit_screen.dart';
 
 final goRouter = GoRouter(
   initialLocation: '/',
@@ -55,7 +56,13 @@ GoRoute(
   builder: (context, state) => const DashboardScreen(),
 ),
 
-
+GoRoute(
+  path: '/auditoria',
+  builder: (context, state) {
+    final userId = state.uri.queryParameters['usuario'];
+    return AuditScreen(initialUserId: userId);
+  },
+),
     
   ],
 );
